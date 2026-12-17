@@ -1,17 +1,19 @@
-# Turaco Nano TTS
+# Turaco TTS
 
-A browser playground for [turaco-nano-tts-wes](https://huggingface.co/fotiecodes/turaco-nano-tts-wes), an experimental text-to-speech model for Cameroon Pidgin English. Part of Project Turaco, an independent applied AI research initiative focused on underrepresented African languages.
+A browser playground for [Turaco Fako](https://huggingface.co/turaco-research/turaco-fako-tts-wes), an experimental text-to-speech model for Cameroon Pidgin English. Part of Project Turaco, an independent applied AI research initiative focused on underrepresented African languages.
 
 Speech is generated locally on the user's device. No account or inference server is required, and text is not uploaded for generation.
 
 ## Features
 
+Choose from 16 Fako flavors or select Nano V1 to compare the same line. The flavors share the same model and may sound similar.
+
 - Generate speech from Cameroon Pidgin text, with example phrases to get started.
-- Download the voice on first use (approximately 180 MB), then reuse it across visits.
-- Generate speech offline once the app and voice have been saved.
+- Download the model on first use (approximately 180 MB), then reuse it across visits.
+- Generate speech offline once the app and selected flavor have been saved.
 - Play generated audio automatically and export it as a WAV file.
 
-The model is a research preview. Pronunciation, accent and intonation can vary; native-speaker evaluation and mobile performance measurements are still needed. See the [model card](https://huggingface.co/fotiecodes/turaco-nano-tts-wes) for training details, evaluation limits and attribution.
+The model is a research preview. Pronunciation, accent and intonation can vary; native-speaker evaluation and mobile performance measurements are still needed. See the [model card](https://huggingface.co/turaco-research/turaco-fako-tts-wes) for training details, evaluation limits and attribution.
 
 ## Getting started
 
@@ -40,7 +42,7 @@ Built with React, TypeScript, Vite and shadcn/ui. Speech runs in a dedicated CPU
 
 ## Offline use and storage
 
-The first generation downloads the model, tokenizer, configuration and voice. Complete downloads are saved in browser storage and reused. Closing a tab does not remove them, and the app applies no expiration period. Canceling generation preserves saved downloads.
+The first generation downloads the model, tokenizer, configuration and selected flavor. Complete downloads are saved in browser storage and reused. Closing a tab does not remove them, and the app applies no expiration period. Canceling generation preserves saved downloads.
 
 The production build includes a service worker that saves the app and speech engine for offline visits. Use a production build to test offline reopening; the development server does not provide the full offline experience.
 
@@ -56,8 +58,8 @@ Bug reports, accessibility improvements and contributions are welcome. For speec
 
 Before submitting a change, run the checks and production build above. Changes to speech generation or storage should also be tested in the browser, including offline use when relevant.
 
-This repository contains the browser app, tests and build tools. Model weights and the training notebook are available separately in the [Hugging Face model repository](https://huggingface.co/fotiecodes/turaco-nano-tts-wes/tree/main).
+This repository contains the browser app, tests and build tools. Model weights and the flavor samples are available separately in the [Hugging Face model repository](https://huggingface.co/turaco-research/turaco-fako-tts-wes/tree/main).
 
 ## License
 
-The website source is [MIT licensed](LICENSE), copyright Clevaway. Model weights and runtime dependencies have their own licenses; see the [model card's license and attribution section](https://huggingface.co/fotiecodes/turaco-nano-tts-wes#license-and-attribution) and dependency notices.
+The website source is [MIT licensed](LICENSE), copyright Clevaway. Model weights and runtime dependencies have their own licenses; see the [model card's license and attribution section](https://huggingface.co/turaco-research/turaco-fako-tts-wes#license-distribution-and-attribution) and dependency notices.

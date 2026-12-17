@@ -102,7 +102,7 @@ export default function App() {
       next.onerror = () => {
         if (worker.current !== activeWorker) return
         activeWorker.terminate(); worker.current = null; running.current = false
-        setError('The voice could not start. Try a current browser and close other tabs to free some memory.')
+        setError('The model could not start. Try a current browser and close other tabs to free some memory.')
         setStatus('error')
       }
     }
@@ -112,10 +112,10 @@ export default function App() {
   const downloading = status === 'loading' || status === 'preparing'
   const busy = downloading || status === 'generating'
   const percent = Math.min(100, loaded / downloadBytes * 100)
-  const openingSavedVoice = status === 'loading' && saved && downloaded === 0
-  const savedMessage = saved ? (offlineReady ? 'Saved on this device · available offline' : 'Voice saved in this browser') : 'First use downloads about 180 MB · kept for next time'
-  const statusMessage = status === 'loading' ? (downloaded ? `Downloading voice · ${(downloaded / 1e6).toFixed(1)} / 180 MB` : 'Opening your voice…')
-    : status === 'preparing' ? 'Getting your voice ready…'
+  const openingSavedModel = status === 'loading' && saved && downloaded === 0
+  const savedMessage = saved ? (offlineReady ? 'Saved on this device · available offline' : 'Model saved in this browser') : 'First use downloads about 180 MB · kept for next time'
+  const statusMessage = status === 'loading' ? (downloaded ? `Downloading model · ${(downloaded / 1e6).toFixed(1)} / 180 MB` : 'Opening model…')
+    : status === 'preparing' ? 'Preparing model…'
     : status === 'generating' ? `Creating speech · ${seconds.toFixed(1)}s of audio`
     : savedMessage
   return (
@@ -144,16 +144,16 @@ export default function App() {
           <div className="example-line"><Button variant="ghost" size="sm" onClick={() => setText(examples[(examples.indexOf(text) + 1) % examples.length])} disabled={busy}>Try an example <ArrowUpRight data-icon="inline-end" /></Button><span id="text-tip">Short sentences work best.</span></div>
           <Separator />
           <div className="model-row">
-            <div className="model-description"><select aria-label="Speech model and voice" className="model-name" style={{ background: 'transparent', color: 'inherit', cursor: 'pointer', maxWidth: '100%' }} disabled={busy} value={preset} onChange={event => {
+            <div className="model-description"><select aria-label="Speech model and flavor" className="model-name" style={{ background: 'transparent', color: 'inherit', cursor: 'pointer', maxWidth: '100%' }} disabled={busy} value={preset} onChange={event => {
               cancel(); setSaved(false); setSaveFailed(false); setPreset(event.target.value)
-            }}>{presets.map(id => <option key={id} value={id}>Turaco Fako · {id.slice(-2)}</option>)}<option value="nano">Turaco Nano · V1</option></select><span className="model-status" data-downloaded-bytes={downloaded} role="status" aria-live="polite">{statusMessage}</span></div>
+            }}>{presets.map(id => <option key={id} value={id}>Fako · Flavor {id.slice(-2)}</option>)}<option value="nano">Turaco Nano · V1</option></select><span className="model-status" data-downloaded-bytes={downloaded} role="status" aria-live="polite">{statusMessage}</span></div>
             {busy && <div className="model-actions"><Button variant="ghost" size="sm" onClick={cancel}>Cancel</Button></div>}
           </div>
-          {downloading && <Progress value={status === 'loading' ? percent : null} aria-label={openingSavedVoice ? 'Opening saved voice' : status === 'loading' ? 'Voice download' : 'Getting ready'} />}
+          {downloading && <Progress value={status === 'loading' ? percent : null} aria-label={openingSavedModel ? 'Opening saved model' : status === 'loading' ? 'Model download' : 'Getting ready'} />}
           {error && <Alert variant="destructive"><AlertCircle /><AlertTitle>Something interrupted your speech</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
-          {saveFailed && <Alert><AlertCircle /><AlertTitle>Your voice couldn’t be saved</AlertTitle><AlertDescription>You can still listen now. Your browser may need to download the voice again on your next visit. Free some storage or try another browser to keep it for later.</AlertDescription></Alert>}
-          {saved && offlineUnavailable && <Alert><AlertCircle /><AlertTitle>Keep this page open when offline</AlertTitle><AlertDescription>Your voice is saved, but this browser couldn’t save the page for offline reopening. Try another browser if you want to reopen it without internet.</AlertDescription></Alert>}
-          <div className="generate-row"><span className="session-note"><ShieldCheck aria-hidden="true" />{saved ? 'Your download stays here for next time.' : 'Download once. Come back and use it again.'}</span><Button size="lg" disabled={busy || !text.trim()} onClick={generate}>{busy ? <Spinner data-icon="inline-start" /> : <AudioLines data-icon="inline-start" />}{status === 'loading' ? (openingSavedVoice ? 'Opening voice' : 'Downloading voice') : status === 'preparing' ? 'Getting ready' : status === 'generating' ? 'Creating speech' : 'Generate speech'}</Button></div>
+          {saveFailed && <Alert><AlertCircle /><AlertTitle>Your model couldn’t be saved</AlertTitle><AlertDescription>You can still listen now. Your browser may need to download the model again on your next visit. Free some storage or try another browser to keep it for later.</AlertDescription></Alert>}
+          {saved && offlineUnavailable && <Alert><AlertCircle /><AlertTitle>Keep this page open when offline</AlertTitle><AlertDescription>Your model is saved, but this browser couldn’t save the page for offline reopening. Try another browser if you want to reopen it without internet.</AlertDescription></Alert>}
+          <div className="generate-row"><span className="session-note"><ShieldCheck aria-hidden="true" />{saved ? 'Your download stays here for next time.' : 'Download once. Come back and use it again.'}</span><Button size="lg" disabled={busy || !text.trim()} onClick={generate}>{busy ? <Spinner data-icon="inline-start" /> : <AudioLines data-icon="inline-start" />}{status === 'loading' ? (openingSavedModel ? 'Opening model' : 'Downloading model') : status === 'preparing' ? 'Getting ready' : status === 'generating' ? 'Creating speech' : 'Generate speech'}</Button></div>
           <div className="result" hidden={!audio}><div className="result-heading"><span><Check aria-hidden="true" />Your speech is ready</span><a className="quiet-link" href={audio || undefined} download={`turaco-${preset}.wav`}><Download aria-hidden="true" />Download WAV</a></div><audio ref={player} controls preload="metadata" aria-label="Generated Pidgin speech" />{playbackBlocked && <p className="playback-hint" role="status">Tap play to listen.</p>}</div>
         </section>
         <div className="below-studio"><span><ShieldCheck aria-hidden="true" />Your text stays on your device.</span><span>No account. No speech server.</span></div>
@@ -177,7 +177,7 @@ export default function App() {
             <div className="experiment-copy">
               <h2 id="turaco-family">The same language. A smaller footprint.</h2>
               <p>Our earlier <a href="https://huggingface.co/fotiecodes/turaco-csm-tts-wes-1b" target="_blank" rel="noreferrer">Turaco CSM experiment</a> explores Cameroon Pidgin with a larger model. Fako takes that work toward a different deployment budget: 177 MB of browser weights, compared with the earlier release’s 3.30 GB checkpoint.</p>
-              <p>Fako offers 16 voices. Choose Nano V1 to compare the same sentence with our earlier release. Pronunciation, rhythm and expression can vary across voices. We haven’t established speech-quality parity or a latency advantage over CSM.</p>
+              <p>Fako offers 16 flavors. Differences in delivery can be subtle, especially on short lines. Choose Nano V1 to compare the same sentence with our earlier release. Pronunciation, rhythm and expression can vary across flavors. We haven’t established speech-quality parity or a latency advantage over CSM.</p>
               <p className="measurement-note">Weight files use different precisions: CSM FP16, Fako a mix of Q8 and FP32. These are file sizes, not runtime memory measurements. The <a href={modelUrl} target="_blank" rel="noreferrer">model card</a> documents the base model, adaptation, dataset and evaluation limits.</p>
               <a className="experiment-link" href="https://huggingface.co/fotiecodes/turaco-csm-tts-wes-1b" target="_blank" rel="noreferrer">Explore Turaco CSM on Hugging Face <ArrowUpRight aria-hidden="true" /></a>
             </div>
