@@ -1,6 +1,6 @@
 import init, { Model } from 'phonon-tts/raw'
 import wasmUrl from 'phonon-tts/wasm/phonon_tts_simd_bg.wasm?url'
-import { assets } from './assets'
+import { assetsFor } from './assets'
 import { openModelCache, readModelAsset } from './model-cache'
 let model: Model | undefined
 let voice = 0
@@ -12,6 +12,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type !== 'generate') return
     if (!model) {
+      const assets = assetsFor(data.preset)
       let loaded = 0
       let downloaded = 0
       const cache = await openModelCache()

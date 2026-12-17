@@ -8,7 +8,7 @@ import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
-import { downloadBytes, modelAssets } from './speech/assets'
+import { assetsFor, presets } from './speech/assets'
 import { hasSavedModel } from './speech/model-cache'
 import { prepareOfflineApp, requestPersistentStorage } from './offline/register'
 import { wav } from './speech/wav'
@@ -16,8 +16,10 @@ import { examples } from './examples'
 import { preparePlayback, playResult } from './speech/playback'
 
 type Status = 'idle' | 'loading' | 'preparing' | 'ready' | 'generating' | 'error'
-const modelUrl = 'https://huggingface.co/fotiecodes/turaco-nano-tts-wes'
 export default function App() {
+  const [preset, setPreset] = useState('fako-01')
+  const modelUrl = 'https://huggingface.co/turaco-research/turaco-' + (preset === 'nano' ? 'nano' : 'fako') + '-tts-wes'
+  const downloadBytes = Object.values(assetsFor(preset)).reduce((sum, item) => sum + item.bytes, 0)
   const [text, setText] = useState(examples[0])
   const [status, setStatus] = useState<Status>('idle')
   const [loaded, setLoaded] = useState(0)
@@ -43,7 +45,6 @@ export default function App() {
   }, [])
   useEffect(() => {
     let mounted = true
-    void hasSavedModel(modelAssets).then(value => { if (mounted) setSaved(value) })
     void prepareOfflineApp().then(value => { if (mounted) { setOfflineReady(value); setOfflineUnavailable(!value && import.meta.env.PROD) } })
     return () => {
       mounted = false
@@ -61,6 +62,11 @@ export default function App() {
     })
     return () => { current = false }
   }, [audio])
+  useEffect(() => {
+    let current = true
+    void hasSavedModel(Object.values(assetsFor(preset))).then(value => { if (current) setSaved(value) })
+    return () => { current = false }
+  }, [preset])
   function cancel() {
     worker.current?.terminate(); worker.current = null; running.current = false
     releaseAudio(); setStatus('idle'); setLoaded(0); setDownloaded(0); setSeconds(0); setError('')
@@ -101,7 +107,7 @@ export default function App() {
       }
     }
     // One action loads saved files or downloads them, then speaks this exact text.
-    next.postMessage({ type: 'generate', text: text.trim(), seed: crypto.getRandomValues(new Uint32Array(1))[0] })
+    next.postMessage({ type: 'generate', preset, text: text.trim(), seed: crypto.getRandomValues(new Uint32Array(1))[0] })
   }
   const downloading = status === 'loading' || status === 'preparing'
   const busy = downloading || status === 'generating'
@@ -115,7 +121,7 @@ export default function App() {
   return (
     <div className="site-shell">
       <header className="site-header">
-        <a href="#" className="wordmark" aria-label="Turaco Nano TTS home"><span>Turaco<span className="wordmark-secondary"> Nano TTS</span></span></a>
+        <a href="#" className="wordmark" aria-label="Turaco TTS home"><span>Turaco<span className="wordmark-secondary"> TTS</span></span></a>
         <a className="quiet-link" href={modelUrl} target="_blank" rel="noreferrer">Model & research <ArrowUpRight aria-hidden="true" /></a>
       </header>
       <main>
@@ -138,7 +144,9 @@ export default function App() {
           <div className="example-line"><Button variant="ghost" size="sm" onClick={() => setText(examples[(examples.indexOf(text) + 1) % examples.length])} disabled={busy}>Try an example <ArrowUpRight data-icon="inline-end" /></Button><span id="text-tip">Short sentences work best.</span></div>
           <Separator />
           <div className="model-row">
-            <div className="model-description"><span className="model-name">turaco-nano-tts-wes <span className="model-edition">01</span></span><span className="model-status" data-downloaded-bytes={downloaded} role="status" aria-live="polite">{statusMessage}</span></div>
+            <div className="model-description"><select aria-label="Speech model and voice" className="model-name" style={{ background: 'transparent', color: 'inherit', cursor: 'pointer', maxWidth: '100%' }} disabled={busy} value={preset} onChange={event => {
+              cancel(); setSaved(false); setSaveFailed(false); setPreset(event.target.value)
+            }}>{presets.map(id => <option key={id} value={id}>Turaco Fako · {id.slice(-2)}</option>)}<option value="nano">Turaco Nano · V1</option></select><span className="model-status" data-downloaded-bytes={downloaded} role="status" aria-live="polite">{statusMessage}</span></div>
             {busy && <div className="model-actions"><Button variant="ghost" size="sm" onClick={cancel}>Cancel</Button></div>}
           </div>
           {downloading && <Progress value={status === 'loading' ? percent : null} aria-label={openingSavedVoice ? 'Opening saved voice' : status === 'loading' ? 'Voice download' : 'Getting ready'} />}
@@ -146,7 +154,7 @@ export default function App() {
           {saveFailed && <Alert><AlertCircle /><AlertTitle>Your voice couldn’t be saved</AlertTitle><AlertDescription>You can still listen now. Your browser may need to download the voice again on your next visit. Free some storage or try another browser to keep it for later.</AlertDescription></Alert>}
           {saved && offlineUnavailable && <Alert><AlertCircle /><AlertTitle>Keep this page open when offline</AlertTitle><AlertDescription>Your voice is saved, but this browser couldn’t save the page for offline reopening. Try another browser if you want to reopen it without internet.</AlertDescription></Alert>}
           <div className="generate-row"><span className="session-note"><ShieldCheck aria-hidden="true" />{saved ? 'Your download stays here for next time.' : 'Download once. Come back and use it again.'}</span><Button size="lg" disabled={busy || !text.trim()} onClick={generate}>{busy ? <Spinner data-icon="inline-start" /> : <AudioLines data-icon="inline-start" />}{status === 'loading' ? (openingSavedVoice ? 'Opening voice' : 'Downloading voice') : status === 'preparing' ? 'Getting ready' : status === 'generating' ? 'Creating speech' : 'Generate speech'}</Button></div>
-          <div className="result" hidden={!audio}><div className="result-heading"><span><Check aria-hidden="true" />Your speech is ready</span><a className="quiet-link" href={audio || undefined} download="turaco-nano-tts-wes.wav"><Download aria-hidden="true" />Download WAV</a></div><audio ref={player} controls preload="metadata" aria-label="Generated Pidgin speech" />{playbackBlocked && <p className="playback-hint" role="status">Tap play to listen.</p>}</div>
+          <div className="result" hidden={!audio}><div className="result-heading"><span><Check aria-hidden="true" />Your speech is ready</span><a className="quiet-link" href={audio || undefined} download={`turaco-${preset}.wav`}><Download aria-hidden="true" />Download WAV</a></div><audio ref={player} controls preload="metadata" aria-label="Generated Pidgin speech" />{playbackBlocked && <p className="playback-hint" role="status">Tap play to listen.</p>}</div>
         </section>
         <div className="below-studio"><span><ShieldCheck aria-hidden="true" />Your text stays on your device.</span><span>No account. No speech server.</span></div>
         <div className="experiment-notes" aria-label="About the experiment">
@@ -155,7 +163,7 @@ export default function App() {
             <div className="experiment-copy">
               <h2 id="why-nano">Applied research, starting with Pidgin.</h2>
               <p>Project Turaco is an independent applied AI research initiative focused on underrepresented African languages, starting with Cameroon Pidgin English. Through model adaptation, fine-tuning and experimentation, our work spans language models, translation, speech synthesis and speech recognition.</p>
-              <p>turaco-nano-tts-wes explores lighter, local speech for chat interfaces, smartphones and edge devices. This demo runs on your device’s CPU; phone performance and latency improvements remain to be measured. We share models and findings to help the wider community build on this work.</p>
+              <p>Fako and Nano explore lighter, local speech for chat interfaces, smartphones and edge devices. This demo runs on your device’s CPU; phone performance and latency improvements remain to be measured. We share models and findings to help the wider community build on this work.</p>
               <dl className="experiment-facts">
                 <div><dt>Parameters</dt><dd>109.5M</dd></div>
                 <div><dt>Browser download</dt><dd>~180 MB</dd></div>
@@ -168,9 +176,9 @@ export default function App() {
             <p className="section-index">02 · The Turaco family</p>
             <div className="experiment-copy">
               <h2 id="turaco-family">The same language. A smaller footprint.</h2>
-              <p>Our earlier <a href="https://huggingface.co/fotiecodes/turaco-csm-tts-wes-1b" target="_blank" rel="noreferrer">Turaco CSM experiment</a> explores Cameroon Pidgin with a larger model. turaco-nano-tts-wes takes that work toward a different deployment budget: 177 MB of browser weights, compared with the earlier release’s 3.30 GB checkpoint.</p>
-              <p>A smaller footprint comes with tradeoffs. This is an early, single-voice experiment; pronunciation, rhythm and expression can be uneven. We haven’t established speech-quality parity or a latency advantage over CSM.</p>
-              <p className="measurement-note">Weight files use different precisions: CSM FP16, turaco-nano-tts-wes a mix of Q8 and FP32. These are file sizes, not runtime memory measurements. The <a href={modelUrl} target="_blank" rel="noreferrer">model card</a> documents the base model, adaptation, dataset and evaluation limits.</p>
+              <p>Our earlier <a href="https://huggingface.co/fotiecodes/turaco-csm-tts-wes-1b" target="_blank" rel="noreferrer">Turaco CSM experiment</a> explores Cameroon Pidgin with a larger model. Fako takes that work toward a different deployment budget: 177 MB of browser weights, compared with the earlier release’s 3.30 GB checkpoint.</p>
+              <p>Fako offers 16 voices. Choose Nano V1 to compare the same sentence with our earlier release. Pronunciation, rhythm and expression can vary across voices. We haven’t established speech-quality parity or a latency advantage over CSM.</p>
+              <p className="measurement-note">Weight files use different precisions: CSM FP16, Fako a mix of Q8 and FP32. These are file sizes, not runtime memory measurements. The <a href={modelUrl} target="_blank" rel="noreferrer">model card</a> documents the base model, adaptation, dataset and evaluation limits.</p>
               <a className="experiment-link" href="https://huggingface.co/fotiecodes/turaco-csm-tts-wes-1b" target="_blank" rel="noreferrer">Explore Turaco CSM on Hugging Face <ArrowUpRight aria-hidden="true" /></a>
             </div>
           </section>
@@ -190,7 +198,7 @@ export default function App() {
           </section>
         </div>
       </main>
-      <footer><span>Turaco Nano TTS · Research preview</span><div><a href={modelUrl} target="_blank" rel="noreferrer">Model card <ArrowUpRight aria-hidden="true" /></a><a href="https://clevaway.com" target="_blank" rel="noreferrer">Research by Clevaway <ArrowUpRight aria-hidden="true" /></a></div></footer>
+      <footer><span>Turaco TTS · Research preview</span><div><a href={modelUrl} target="_blank" rel="noreferrer">Model card <ArrowUpRight aria-hidden="true" /></a><a href="https://clevaway.com" target="_blank" rel="noreferrer">Research by Clevaway <ArrowUpRight aria-hidden="true" /></a></div></footer>
     </div>
   )
 }
